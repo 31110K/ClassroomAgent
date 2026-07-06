@@ -1,0 +1,8 @@
+*.pyc
+__pycache__/
+.env
+credentials.json
+token.json
+assignments.db
+outputs/
+uploads/
