@@ -1,51 +1,28 @@
-import sqlite3
+"""Save research report JSON for an assignment."""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
 import json
-from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from database.db import get_db_connection, init_db
 
 
 def save_report(
-    assignment_id,
-    report
-):
-
-    conn = sqlite3.connect(
-        "database/assignments.db"
-    )
-
-    cursor = conn.cursor()
-
-    cursor.execute(
-        """
-        CREATE TABLE IF NOT EXISTS assignment_reports(
-
-            report_id INTEGER PRIMARY KEY AUTOINCREMENT,
-
-            assignment_id TEXT,
-
-            report_json TEXT,
-
-            created_at TEXT
+    assignment_id: str,
+    report: dict[str, Any],
+    db_path: str | Path | None = None,
+) -> None:
+    """Insert a research report record for an assignment."""
+    init_db(db_path)
+    now = datetime.now(timezone.utc).isoformat()
+    with get_db_connection(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO assignment_reports (assignment_id, report_json, created_at)
+            VALUES (?, ?, ?)
+            """,
+            (assignment_id, json.dumps(report), now),
         )
-        """
-    )
-
-    cursor.execute(
-        """
-        INSERT INTO assignment_reports(
-
-            assignment_id,
-            report_json,
-            created_at
-
-        )
-        VALUES (?, ?, ?)
-        """,
-        (
-            assignment_id,
-            json.dumps(report),
-            datetime.now().isoformat()
-        )
-    )
-
-    conn.commit()
-    conn.close()

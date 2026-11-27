@@ -1,13 +1,13 @@
-from typing import (
-    TypedDict,
-    List,
-    Optional,
-    Literal
-)
+"""TypedDict state definitions for the academic planning LangGraph."""
+
+from __future__ import annotations
+
+from typing import List, Literal, Optional, TypedDict
 
 
-class Assignment(TypedDict):
+class Assignment(TypedDict, total=False):
     assignment_id: str
+    course_id: str
     course_name: str
     title: str
     description: str
@@ -19,11 +19,8 @@ class Task(TypedDict):
     title: str
     description: str
     estimated_minutes: int
-    priority: Literal[
-        "low",
-        "medium",
-        "high"
-    ]
+    priority: Literal["low", "medium", "high"]
+    category: str
 
 
 class Plan(TypedDict):
@@ -32,6 +29,8 @@ class Plan(TypedDict):
 
 class Resource(TypedDict):
     title: str
+    url: str
+    source_name: str
     why_useful: str
 
 
@@ -41,26 +40,13 @@ class ResearchReport(TypedDict):
     implementation_steps: List[str]
 
 
-class AcademicState(TypedDict):
-
+class AcademicState(TypedDict, total=False):
     assignment: Assignment
-
     is_document_uploaded: bool
-
+    db_path: Optional[str]
     risk_score: float
-
-    priority: Literal[
-        "low",
-        "medium",
-        "high"
-    ]
-
-    report: Optional[
-        ResearchReport
-    ]
-
-    plan: Optional[
-        Plan
-    ]
-
+    priority: Literal["low", "medium", "high"]
+    report: Optional[ResearchReport]
+    plan: Optional[Plan]
     saved: bool
+    error: Optional[str]

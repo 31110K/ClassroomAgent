@@ -1,8 +1,29 @@
+# Python
 *.pyc
 __pycache__/
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# Frontend Node
+frontend/node_modules/
+frontend/dist/
+
+# Secrets & Credentials (NEVER commit)
 .env
+backend/.env
 credentials.json
+backend/credentials.json
 token.json
-assignments.db
-outputs/
+backend/token.json
+
+# Local Databases
+*.db
+*.db-wal
+*.db-shm
+database/*.db*
+
+# User Uploads & Generated Outputs
 uploads/
+outputs/

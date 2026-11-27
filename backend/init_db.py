@@ -1,44 +1,21 @@
-import sqlite3
-import os
+"""Safe database initialization script (never deletes existing data)."""
 
-DB_PATH = "database/assignments.db"
+from __future__ import annotations
 
-if os.path.exists(DB_PATH):
-    os.remove(DB_PATH)
-    print("Old database removed")
+from pathlib import Path
+import sys
 
-conn = sqlite3.connect(DB_PATH)
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
-cursor = conn.cursor()
+from database.db import init_db
 
-cursor.execute("""
-CREATE TABLE assignments(
 
-    assignment_id TEXT PRIMARY KEY,
+def main() -> None:
+    db_path = init_db()
+    print(f"Database initialized safely at: {db_path}")
 
-    course_name TEXT,
 
-    title TEXT,
-
-    description TEXT,
-
-    deadline TEXT,
-
-    classroom_link TEXT,
-
-    status TEXT,
-
-    priority INTEGER,
-
-    risk_score REAL,
-
-    src TEXT,
-
-    first_seen TEXT,
-
-    last_updated TEXT
-)
-""")
-
-conn.commit()
-conn.close()
+if __name__ == "__main__":
+    main()

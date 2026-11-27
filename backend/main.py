@@ -1,92 +1,79 @@
-# backend/main.py
+"""Scheduled backend runner for syncing and planning assignments."""
 
-from apscheduler.schedulers.blocking import (
-    BlockingScheduler
+from __future__ import annotations
+
+import logging
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from apscheduler.schedulers.blocking import BlockingScheduler
+
+from backend.agents.assignment_sync import (
+    load_pending_assignments,
+    sync_assignments,
 )
+from backend.agents.graph import academic_graph
+from database.db import init_db
 
-from agents.graph import academic_graph
-
-from agents.assignment_sync import (
-    sync_assignments
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
 )
-
-from agents.assignment_sync import (
-    load_pending_assignments
-)
-
-import traceback
+logger = logging.getLogger(__name__)
 
 
-def run_cycle():
-
-    print("\n================================")
-    print("SYNC CYCLE STARTED")
-    print("================================")
+def run_cycle() -> None:
+    """Run one synchronization and LangGraph planning cycle."""
+    logger.info("SYNC CYCLE STARTED")
+    init_db()
 
     try:
+        sync_stats = sync_assignments()
+        logger.info("Sync summary: %s", sync_stats)
+    except Exception as exc:
+        logger.error("Assignment sync failed: %s", exc)
+        return
 
-        # Fetch new assignments
-        sync_assignments()
+    assignments = load_pending_assignments()
+    logger.info("Pending Assignments: %d", len(assignments))
 
-        assignments = (
-            load_pending_assignments()
-        )
-
-        print(
-            f"\nPending Assignments: "
-            f"{len(assignments)}"
-        )
-
-        for assignment in assignments:
-
-            try:
-
-                print(
-                    f"\nProcessing: "
-                    f"{assignment['title']}"
+    for assignment in assignments:
+        title = assignment.get("title", "Untitled")
+        try:
+            logger.info("Processing: %s", title)
+            result = academic_graph.invoke(
+                {
+                    "assignment": assignment,
+                    "is_document_uploaded": bool(assignment.get("document_uploaded", 0)),
+                    "saved": False,
+                    "error": None,
+                }
+            )
+            if result.get("saved"):
+                logger.info("Completed and saved: %s", title)
+            else:
+                logger.error(
+                    "Failed to process %s: %s",
+                    title,
+                    result.get("error", "Unknown error"),
                 )
+        except Exception:
+            logger.exception("Unhandled error processing %s", title)
 
-                result = academic_graph.invoke(
-                    {
-                        "assignment": assignment,
-                        "is_document_uploaded":
-                            bool(
-                                assignment.get(
-                                    "document_uploaded",
-                                    0
-                                )
-                            )
-                    }
-                )
-
-                print(
-                    f"Completed: "
-                    f"{assignment['title']}"
-                )
-
-            except Exception:
-
-                traceback.print_exc()
-
-        print("\nCycle Complete")
-
-    except Exception:
-
-        traceback.print_exc()
+    logger.info("Cycle Complete")
 
 
-scheduler = BlockingScheduler()
+def main() -> None:
+    scheduler = BlockingScheduler()
+    scheduler.add_job(run_cycle, trigger="cron", hour=7, minute=0)
+    run_cycle()
+    logger.info("Scheduler Started")
+    scheduler.start()
 
-scheduler.add_job(
-    run_cycle,
-    trigger="cron",
-    hour=7,
-    minute=0
-)
 
-# Run once immediately
-run_cycle()
-
-print("\nScheduler Started")
-
-scheduler.start()
+if __name__ == "__main__":
+    main()
